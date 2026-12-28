@@ -1,72 +1,132 @@
-# Telegram Job Applicator AI · Offline screening and source analytics
+# Telegram Job Applicator AI
 
-How much unique coverage does a job feed add when several channels repost the same vacancy?
+**Which job feeds add opportunities, and which repeat the same posts?** This local Python application follows a vacancy from ingestion to evidence review, candidate documents and source analytics.
 
-This Python project follows a post from ingestion through structured screening to a source-level decision. It keeps evidence for each publication while reusing work for identical content. A small SQLite example makes the difference between **messages, analyses and jobs** visible.
+![A local screening run with 128 posts, 72 distinct roles and a ranked list](docs/screenshots/overview.png)
 
-This is an offline edition extracted from a larger Telegram workflow. It runs the original storage, batching, validation, assessment and source statistics code with an in-process fixture backend. No account, previous database or model key is needed. The live readers, external transports, model clients, document generation, UI and delivery adapters are excluded. AI tools assisted development, testing and preparation of this edition.
+[Watch the 27-second walkthrough](docs/walkthrough.mp4) · [Inspect a vacancy](docs/screenshots/details.png) · [Compare sources](docs/screenshots/sources.png) · [Read the engineering notes](docs/VALIDATION.md)
 
-## Run locally
+One role may appear in three channels. One message may contain several openings. Counting messages can make a busy feed look more useful than it is. The pipeline keeps each observation, reuses analyses when the content permits it and measures what would disappear if a feed were removed.
 
-Use CPython 3.13 on macOS or Linux with SQLite JSON functions, a local temporary directory supporting WAL, and system time zone data. From the repository root, in a clean Python environment, run
+## Quick start
+
+From the repository root, with Docker Compose available, run
+
+```sh
+docker compose up --build
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The demo initializes automatically. No account, API key, model, browser extension or configuration file is required. Stop with `docker compose down`. The image runs as an unprivileged user. The Compose configuration publishes only on loopback. Container execution still needs verification on a Docker host.
+
+### Without Docker
+
+Use CPython 3.13 on macOS or Linux with time zone data and SQLite 3.38+ with JSON support. Keep the virtual environment outside the checkout.
 
 ```sh
 python -m venv ../vacancy-venv
 . ../vacancy-venv/bin/activate
 python -m pip install --only-binary=:all: -r requirements.txt
 python -m pip check
-python -m vacancy_pipeline.demo
-python -m pytest -q --tb=short
-python -m vacancy_pipeline.benchmark --copies 10 --repeats 5
+python -m vacancy_pipeline.server
 ```
 
-Package installation requires access to a package index or a local wheel collection. The demo, tests and benchmark work offline after installation. The demo creates and removes a temporary history, profile and diagnostics directory each time. No environment file is read. The optional [.env.example](.env.example) contains shell settings only. Run `python tools/check_release.py` on a **clean source tree**, before adding local files.
+Installation needs an accessible package index or wheel cache. Once installed, the web demo runs locally without outbound requests. If the port is occupied, run `python -m vacancy_pipeline.server --port 8877` and open that port instead. Check `/health` for readiness.
 
-## What the example shows
+## Try the demo
 
-The [fixture](vacancy_pipeline/synthetic.py) has three sources. The same engineering role appears twice in Daily Data and once in SQL Digest. A meetup notice produces an analysis with zero jobs.
+1. Open **Vacancies**, select **Suitable** and review the highest match. Compare **Original post** with the extracted description and publication history.
+2. Select **Resume** or **Cover letter**. Download a PDF, DOCX or plain text file. All names and candidate facts are fictional.
+3. Shortlist a role and save a note. Filter by **Shortlisted** and try the column chooser.
+4. Open **Sources** and **Overlap**. Select a pair in the matrix to see its intersection and union.
+5. Open **Processing** to inspect a deliberately missing result and its retry. **Reset** discards the session and runs the scenario again.
 
-| Source | Posts | Role mentions | Distinct jobs | Jobs lost if removed alone |
-| --- | ---: | ---: | ---: | ---: |
-| Daily Data | 3 | 3 | 2 | 1 |
-| SQL Digest | 2 | 1 | 1 | 0 |
-| Campus | 1 | 1 | 1 | 1 |
+| Review a ranked shortlist | Preview a tailored resume |
+| --- | --- |
+| [![Vacancy filters](docs/screenshots/vacancies.png)](docs/screenshots/vacancies.png) | [![Resume preview](docs/screenshots/resume.png)](docs/screenshots/resume.png) |
+| **Explore duplicate coverage** | **Trace recovery** |
+| [![Source overlap](docs/screenshots/overlap.png)](docs/screenshots/overlap.png) | [![Processing history](docs/screenshots/processing.png)](docs/screenshots/processing.png) |
 
-Across sources, six posts produce **four analyses and three distinct jobs**. Fixture scores yield one suitable job, one for review and one rejection. Removing SQL Digest preserves all three jobs in this sample. Removing both feeds that carry the engineering job would lose it. A historical overlap is insufficient evidence to unsubscribe from a live feed.
+### What is simulated?
+
+[Seeded fixtures](vacancy_pipeline/scenario.py) supply 128 posts across six fictional feeds, model-shaped extractions, fit scores and one omitted ID. No language model runs. The application executes real SQLite ingestion, grouping, batch validation, policy rules, retry scheduling, source analytics and document rendering. The resulting 72 roles include 33 suitable, 18 for review and 21 rejected. These counts describe this fixture only.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Synthetic posts] --> B[SQLite posts and revisions]
-    B --> C[Content identity and batching]
-    C --> D[Local fixture responses]
-    D --> E[Schema and evidence checks]
-    E --> F[Assessment policy]
-    F --> G[Analyses and vacancy facts]
-    G --> H[SQL source funnel]
-    G --> I[Overlap and exclusion simulation]
-    H --> J[Console summary]
-    I --> J
-    K[Concurrent test requests] --> L[Separate SQLite quota ledger]
+    subgraph Demo[Offline application]
+        UI[HTML and JavaScript] --> API[FastAPI on loopback]
+        API --> W[Session workspace]
+        W --> P[Screening pipeline]
+        P <--> DB[(Temporary SQLite)]
+        P --> F[Fixture backend]
+        DB --> A[Source metrics and listing index]
+        A --> API
+        W --> D[Resume and letter renderers]
+    end
+    subgraph Separate[Optional CLI outside the demo image]
+        OP[Operator confirmation] --> IN[Telegram and HTTPS readers]
+        OP --> AI[Codex or LiteLLM]
+        OP --> OUT[Rate-limited text delivery]
+    end
 ```
 
-## Code review guide
+### Data processing pipeline
 
-| Question | Implementation | Evidence |
-| --- | --- | --- |
-| What survives a failed write or an edit? | [Page transactions](vacancy_pipeline/storage.py), [identity](vacancy_pipeline/dedup.py) | [Failure injection and replay](tests/test_history.py) |
-| What if a response invents a status or links the wrong role? | [Validation](vacancy_pipeline/batching.py), [source checks](vacancy_pipeline/source_evidence.py) | [Evidence regressions](tests/test_evidence.py) |
-| How are uncertainty and hard constraints handled? | [Assessment rules](vacancy_pipeline/assessment_policy.py) | [Policy tests](tests/test_policy.py) |
-| Can two workers spend the same remaining budget? | [Ledger](vacancy_pipeline/ai/usage.py), [decimal pricing](vacancy_pipeline/ai/costs.py) | [Concurrent synthetic reservations](tests/test_ledger.py) |
-| Why are channel totals non-additive? | [SQL](vacancy_pipeline/source_funnel.sql), [source metrics](vacancy_pipeline/source_statistics.py) | [Expected counts](tests/test_demo.py) |
+```mermaid
+flowchart LR
+    Posts[128 posts] --> R[Versioned revisions]
+    R --> G[84 grouped inputs]
+    G --> B[Seven initial batches]
+    B --> V[ID and evidence checks]
+    V -->|Missing ID| Retry[One isolated retry]
+    Retry --> V
+    V --> S[Policy and job identities]
+    S --> J[72 distinct roles]
+    J --> M[Source overlap]
+    J --> E[Document eligibility]
+```
 
-[Pipeline, metric definitions and benchmark methodology](docs/PIPELINE.md) · [Licensing review](docs/LICENSING.md)
+## Technical highlights
 
-## Limits
+| Question | Where to look |
+| --- | --- |
+| What protects ingestion from a crash? | [Transactional page and cursor writes](vacancy_pipeline/storage.py) and [failure injection](tests/test_history.py) |
+| Why can a repost share work but retain its origin? | [Identity rules](vacancy_pipeline/dedup.py) and [source attribution](vacancy_pipeline/source_statistics.py) |
+| How does an incomplete batch recover? | [Batch validation](vacancy_pipeline/batching.py), [evidence checks](tests/test_evidence.py) and [replay](tests/test_web.py) |
+| How does the API avoid per-row queries? | [Indexed listing projection](vacancy_pipeline/workspace.py) and [statement tracing](tools/bench_api.py) |
+| What if workers compete for a budget? | [Decimal pricing and reservation ledger](vacancy_pipeline/ai/usage.py) and [concurrent tests](tests/test_ledger.py) |
 
-- Responses are fixed labels keyed by synthetic text. They cannot measure model accuracy, API cost or live latency. No action can be sent from the supplied entry points.
-- The demo covers one screening stage. Shared schemas retain compatibility fields, including document and provider names. Eligibility checks do not generate files. The ledger is exercised separately in tests.
-- The storage design assumes local filesystem semantics. A single SQLite writer and pairwise overlap computation constrain scaling. Concurrency across hosts has not been validated.
-- Some rules and diagnostics are Russian. The sample has limited language and salary coverage. Matching scores are rule inputs, not calibrated probabilities.
-- The local release checker is a narrow inventory and pattern check. It cannot prove the absence of sensitive information, review Git history or provide a security sandbox.
+See [metric definitions](docs/PIPELINE.md) and [trade-offs and benchmarks](docs/VALIDATION.md).
+
+## Performance and testing
+
+```sh
+python tools/check_release.py
+python -m pytest -q --tb=short
+python -m vacancy_pipeline.demo
+python -m vacancy_pipeline.benchmark --copies 10 --repeats 5
+python tools/bench_api.py
+```
+
+The small CLI example uses six posts to make SQL counts easy to reconcile. The API benchmark measures a 40-row page over 100, 1,000 and 10,000 prebuilt listing rows. A local run traced two SQL statements per request at each size. It excludes ingestion, browser rendering and network latency. [Reproduce the measurements and browser checks](docs/VALIDATION.md).
+
+## Full mode and integrations
+
+[Optional adapters](docs/INTEGRATIONS.md) support single operations from a separate CLI. The original private end-to-end automation is outside this edition. The demo image contains no live readers, provider executors or senders. No live operation was exercised in preparing this release.
+
+## Security, privacy and limitations
+
+- Run the web app as a single local process. Tabs share one disposable session. Notes survive a refresh and disappear at reset or restart. Column preferences use browser storage. Use fictional notes only.
+- No web route accepts a message destination, file path, command or URL to fetch. Keep live credentials outside the checkout. See [trust boundaries](docs/INTEGRATIONS.md).
+- The app uses English UI text. Some internal diagnostics and evidence checks are in Russian. The controlled demo does not establish model accuracy, hiring outcomes or distributed scalability.
+- SQLite serializes writes. Pairwise overlap grows with the number of feeds. A historical exclusion simulation cannot predict future coverage or publication speed.
+- CI is configured. A remote pass and a local Docker engine run have not been verified.
+
+## AI-assisted development
+
+AI tools assisted with implementation, review, tests, documentation and packaging. Runtime use of a model is a separate, optional operation. The interactive demo uses deterministic responses.
+
+## License status
+
+The owner has not chosen a project license. See the [licensing review](docs/LICENSING.md) before reuse or redistribution.

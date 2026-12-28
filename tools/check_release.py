@@ -8,85 +8,36 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = set("""
-.dockerignore
-.env.example
-.github/workflows/ci.yml
-.gitignore
-Dockerfile
-README.md
-compose.yaml
-docs/INTEGRATIONS.md
-docs/LICENSING.md
-docs/PIPELINE.md
-integrations/__init__.py
-integrations/__main__.py
-integrations/codex.py
-integrations/external.py
-integrations/litellm_backend.py
-integrations/litellm_worker.py
-integrations/operations.py
-integrations/process.py
-integrations/system_tools.py
-integrations/telegram.py
-pytest.ini
-requirements-browser.txt
-requirements-live.txt
-requirements.txt
-tests/__init__.py
-tests/conftest.py
-tests/fixtures.py
-tests/test_demo.py
-tests/test_evidence.py
-tests/test_history.py
-tests/test_integrations.py
-tests/test_ledger.py
-tests/test_policy.py
-tests/test_web.py
-tools/bench_api.py
-tools/browser_smoke.py
-tools/check_release.py
-vacancy_pipeline/__init__.py
-vacancy_pipeline/action_storage.py
-vacancy_pipeline/ai/__init__.py
-vacancy_pipeline/ai/base.py
-vacancy_pipeline/ai/costs.py
-vacancy_pipeline/ai/fake.py
-vacancy_pipeline/ai/process.py
-vacancy_pipeline/ai/profiles.py
-vacancy_pipeline/ai/quotas.py
-vacancy_pipeline/ai/usage.py
-vacancy_pipeline/assessment_policy.py
-vacancy_pipeline/batching.py
-vacancy_pipeline/benchmark.py
-vacancy_pipeline/config.py
-vacancy_pipeline/dedup.py
-vacancy_pipeline/demo.py
-vacancy_pipeline/diagnostics.py
-vacancy_pipeline/document_content.py
-vacancy_pipeline/external_cache.py
-vacancy_pipeline/external_content.py
-vacancy_pipeline/external_links.py
-vacancy_pipeline/materials.py
-vacancy_pipeline/models.py
-vacancy_pipeline/pipeline.py
-vacancy_pipeline/profile.py
-vacancy_pipeline/scenario.py
-vacancy_pipeline/server.py
-vacancy_pipeline/source_evidence.py
-vacancy_pipeline/source_funnel.sql
-vacancy_pipeline/source_profiles.py
-vacancy_pipeline/source_statistics.py
-vacancy_pipeline/storage.py
-vacancy_pipeline/synthetic.py
-vacancy_pipeline/telegram_sources.py
-vacancy_pipeline/util.py
-vacancy_pipeline/web/columns.js
-vacancy_pipeline/web/index.html
-vacancy_pipeline/web/ui.css
-vacancy_pipeline/web/ui.js
-vacancy_pipeline/workspace.py
+.env.example .gitignore README.md requirements.txt pytest.ini .github/workflows/ci.yml
+docs/PIPELINE.md docs/LICENSING.md docs/INTEGRATIONS.md docs/VALIDATION.md
+tools/check_release.py tools/browser_smoke.py tools/bench_api.py vacancy_pipeline/source_funnel.sql
+Dockerfile .dockerignore compose.yaml requirements-live.txt requirements-browser.txt
+
 """.split())
-MEDIA = {}
+for directory, modules in {
+    "vacancy_pipeline": """__init__ action_storage assessment_policy batching benchmark config dedup
+        demo diagnostics document_content external_cache external_content external_links models
+        materials scenario server workspace pipeline profile source_evidence source_profiles source_statistics storage synthetic telegram_sources util""",
+    "vacancy_pipeline/ai": "__init__ base costs fake process profiles quotas usage",
+    "integrations": """__init__ __main__ codex process system_tools litellm_backend litellm_worker
+        external operations telegram""",
+    "tests": "test_web test_integrations __init__ conftest fixtures test_demo test_evidence test_history test_ledger test_policy",
+}.items():
+    EXPECTED.update(f"{directory}/{name}.py" for name in modules.split())
+
+EXPECTED.update("vacancy_pipeline/web/" + f for f in ("index.html", "ui.js", "ui.css", "columns.js"))
+# Binary changes require a fresh visual and metadata review.
+MEDIA = {
+    "docs/walkthrough.mp4": "d324fc4b23d6030b9cf78a239bac204120592564bae83eeb2f90e488565d7b03",
+    "docs/screenshots/details.png": "87e82052f394e59cf0533ddb1a31953cfa9ebb0df9b238eb9d6275b9a44c0551",
+    "docs/screenshots/overview.png": "03cebc7ef6bb07c3c84faf13ca31e3796bd163443330d67247139984a1411b4b",
+    "docs/screenshots/overlap.png": "f42099935599cb4b2ec7b530e504bb0cebfd2bfb3cc8603b67396151810a718c",
+    "docs/screenshots/processing.png": "b89721e6ea15ebb8a2cf06b47e86e68d292c44a0d603dfa71633a59b76071a15",
+    "docs/screenshots/resume.png": "2fc0ec6b4c27d3506d4dceaf7b4c921e6c0d03c1e4dd99d71a39ed08e0ae04b8",
+    "docs/screenshots/sources.png": "04e573be9e220cc532afc72d3db8c1e747fb281989de60bcaf4321eca64d40b1",
+    "docs/screenshots/vacancies.png": "1391a813216af31ce8c33a95e58c2408537ea91cf9bbf792eca4f5e889f1ab2d",
+}
+EXPECTED.update(MEDIA)
 
 PATTERNS = {
     "local path": r'/(?:Users|home|private/tmp|Volumes)/[^\s]+|[a-z]:\\+Users\\+',

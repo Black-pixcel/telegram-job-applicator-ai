@@ -31,3 +31,24 @@ For feeds A and B, Jaccard is intersection size divided by union size. Directed 
 Run `python -m vacancy_pipeline.benchmark --copies 10 --repeats 5` from the root. Each group changes the fictional employer and preserves the internal duplicates. One warm-up precedes the timed samples. Each repeat includes construction, temporary database creation, ingestion, fixture screening, analytics and cleanup. Import and interpreter startup are outside the timer. The command checks expected totals and equality of all repeated summaries, then prints individual wall times, median and environment details. Compare identical arguments on the same machine and filesystem. CI has a small correctness run without a timing threshold.
 
 The ledger tests use fictional tariffs, a controlled clock for quota windows and temporary SQLite files. A transaction reserves a budget before a simulated attempt. An uncertain outcome retains its reservation until reconciliation. There is no provider in the test. The demo does not charge the ledger. This separates accounting tests from throughput measurements.
+
+## Interactive workspace
+
+The six-post example above remains available through the CLI. The [web scenario](../vacancy_pipeline/scenario.py) uses seed 42. It supplies 72 distinct job texts, 44 reposts and 12 non-job notices. Four job descriptions intentionally omit requirements. Title, location, conditions, skills and scores are fixture inputs. The backend omits one matching response on its first attempt. The pipeline then processes the missing ID in a separate request.
+
+```mermaid
+flowchart TD
+    A[Batch] --> B[Correlate IDs and validate roles]
+    B --> C[Persist accepted items]
+    B --> D{Missing or invalid item?}
+    D -->|Yes and attempts remain| E[Queue only affected items]
+    E --> B
+    D -->|Limit reached| F[Record unresolved state]
+    D -->|No| G[Finish batch]
+    C --> H[Apply policy and preserve source lineage]
+    H --> I[Build indexed listing view]
+```
+
+[Workspace](../vacancy_pipeline/workspace.py) builds the listing projection once per session. Its query assumes one synthetic fact version per vacancy. It is unsuitable for querying arbitrary historical versions without an explicit version-selection rule. The original revision bridge retains individual reposts. Source exclusion metrics use distinct memberships. A feed can contain many suitable roles yet contribute few exclusive ones.
+
+The [document path](../vacancy_pipeline/materials.py) selects evidence from the fictional candidate by track. The server checks eligibility before returning a draft. It never loads a user template or writes a file supplied by a web request. The review status and notes use optimistic version checks in a single event-loop process. Reset replaces the complete temporary workspace and increments the session generation to reject stale edits from another tab.
