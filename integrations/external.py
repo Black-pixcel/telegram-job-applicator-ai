@@ -83,14 +83,16 @@ def resolve_public(host, port, remaining, resolver=None):
     return family, address
 
 
-def _https_context():
+def _wrap_https_socket(sock, host):
     # create_default_context would otherwise write session keys to this path.
     if os.environ.get("SSLKEYLOGFILE"):
         raise FetchError("security_blocked")
     context = ssl.create_default_context()
-    if context.minimum_version < ssl.TLSVersion.TLSv1_2:
-        context.minimum_version = ssl.TLSVersion.TLSv1_2
-    return context
+    default_floor = context.minimum_version
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    if default_floor > context.minimum_version:
+        context.minimum_version = default_floor
+    return context.wrap_socket(sock, server_hostname=host, do_handshake_on_connect=False)
 
 
 def _pinned_request(url, headers, remaining, settings, *, resolver=None):
@@ -120,9 +122,8 @@ def _pinned_request(url, headers, remaining, settings, *, resolver=None):
         if peer != ipaddress.ip_address(address[0]) or not public_ip(str(peer)):
             raise FetchError("security_blocked")
         if parsed.scheme == "https":
-            context = _https_context()
             # Keep the socket reachable by the deadline timer during the handshake.
-            sock = context.wrap_socket(sock, server_hostname=host, do_handshake_on_connect=False)
+            sock = _wrap_https_socket(sock, host)
             active_socket[0] = sock
             sock.settimeout(remaining())
             sock.do_handshake()

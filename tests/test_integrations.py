@@ -60,7 +60,16 @@ def test_address_denial(address):
 
 def test_https_context_requires_modern_tls_and_peer_verification(monkeypatch, tmp_path):
     monkeypatch.delenv("SSLKEYLOGFILE", raising=False)
-    context = external._https_context()
+    sock = object()
+
+    def inspect_wrap(context, connection, *, server_hostname, do_handshake_on_connect):
+        assert connection is sock
+        assert server_hostname == "example.invalid"
+        assert not do_handshake_on_connect
+        return context
+
+    monkeypatch.setattr(ssl.SSLContext, "wrap_socket", inspect_wrap)
+    context = external._wrap_https_socket(sock, "example.invalid")
     assert context.minimum_version >= ssl.TLSVersion.TLSv1_2
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname
@@ -68,7 +77,7 @@ def test_https_context_requires_modern_tls_and_peer_verification(monkeypatch, tm
     log = tmp_path / "session-keys"
     monkeypatch.setenv("SSLKEYLOGFILE", str(log))
     with pytest.raises(external.FetchError, match="security_blocked"):
-        external._https_context()
+        external._wrap_https_socket(sock, "example.invalid")
     assert not log.exists()
 
 
