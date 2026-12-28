@@ -1,0 +1,6 @@
+# Optional adapters only. Never installed in the demo container.
+Telethon==1.46.0
+litellm==1.114.2
+google-api-python-client==2.204.1
+google-auth==2.53.0
+beautifulsoup4==4.14.3

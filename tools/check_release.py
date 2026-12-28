@@ -1,5 +1,6 @@
 """Review a clean export before staging. Report only file locations and categories."""
 import ast
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -7,28 +8,82 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = set("""
-.env.example .gitignore README.md requirements.txt pytest.ini .github/workflows/ci.yml
-docs/PIPELINE.md docs/LICENSING.md tools/check_release.py vacancy_pipeline/source_funnel.sql
+.env.example
+.github/workflows/ci.yml
+.gitignore
+README.md
+docs/INTEGRATIONS.md
+docs/LICENSING.md
+docs/PIPELINE.md
+integrations/__init__.py
+integrations/__main__.py
+integrations/codex.py
+integrations/external.py
+integrations/litellm_backend.py
+integrations/litellm_worker.py
+integrations/operations.py
+integrations/process.py
+integrations/system_tools.py
+integrations/telegram.py
+pytest.ini
+requirements-live.txt
+requirements.txt
+tests/__init__.py
+tests/conftest.py
+tests/fixtures.py
+tests/test_demo.py
+tests/test_evidence.py
+tests/test_history.py
+tests/test_integrations.py
+tests/test_ledger.py
+tests/test_policy.py
+tools/check_release.py
+vacancy_pipeline/__init__.py
+vacancy_pipeline/action_storage.py
+vacancy_pipeline/ai/__init__.py
+vacancy_pipeline/ai/base.py
+vacancy_pipeline/ai/costs.py
+vacancy_pipeline/ai/fake.py
+vacancy_pipeline/ai/process.py
+vacancy_pipeline/ai/profiles.py
+vacancy_pipeline/ai/quotas.py
+vacancy_pipeline/ai/usage.py
+vacancy_pipeline/assessment_policy.py
+vacancy_pipeline/batching.py
+vacancy_pipeline/benchmark.py
+vacancy_pipeline/config.py
+vacancy_pipeline/dedup.py
+vacancy_pipeline/demo.py
+vacancy_pipeline/diagnostics.py
+vacancy_pipeline/document_content.py
+vacancy_pipeline/external_cache.py
+vacancy_pipeline/external_content.py
+vacancy_pipeline/external_links.py
+vacancy_pipeline/models.py
+vacancy_pipeline/pipeline.py
+vacancy_pipeline/profile.py
+vacancy_pipeline/source_evidence.py
+vacancy_pipeline/source_funnel.sql
+vacancy_pipeline/source_profiles.py
+vacancy_pipeline/source_statistics.py
+vacancy_pipeline/storage.py
+vacancy_pipeline/synthetic.py
+vacancy_pipeline/telegram_sources.py
+vacancy_pipeline/util.py
 """.split())
-for directory, modules in {
-    "vacancy_pipeline": """__init__ action_storage assessment_policy batching benchmark config dedup
-        demo diagnostics document_content external_cache external_content external_links models
-        pipeline profile source_evidence source_profiles source_statistics storage synthetic telegram_sources util""",
-    "vacancy_pipeline/ai": "__init__ base costs fake process profiles quotas usage",
-    "tests": "__init__ conftest fixtures test_demo test_evidence test_history test_ledger test_policy",
-}.items():
-    EXPECTED.update(f"{directory}/{name}.py" for name in modules.split())
+MEDIA = {}
 
 PATTERNS = {
     "local path": r'/(?:Users|home|private/tmp|Volumes)/[^\s]+|[a-z]:\\+Users\\+',
     "email": r'[\w.+-]+@[\w.-]+\.[a-z]{2,}',
     "phone": r'(?<!\w)\+\d[ (\d)-]{9,17}\d',
     "direct contact": r'(?:t\.me|linkedin\.com/in)/[a-z0-9_-]{4,}',
+    "cookie header": r"(?im)^(?:set-cookie|cookie|authorization):[ \t]+\S{8,}",
     "credential": r'\b(?:sk-[\w-]{17,}|gh[pousr]_[\w]{22,}|github_pat_[\w]{20,}|AIza[\w-]{26,}|'
                   r'ya29\.[\w.-]{18,}|\d{7,12}:[\w-]{30,}|1[\w-]{310,}={0,2})|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY',
     "secret assignment": r"""\b(?:token|session|api[_-]?(?:hash|key)|password|client_secret|authorization)['"]?\s*[:=]\s*['"]?[\w.+/-]{12,}""",
 }
-BLOCKED = {"requests", "socket", "smtplib", "http", "httpx", "aiohttp", "subprocess",
+BLOCKED = {"integrations", "requests", "socket", "smtplib", "http", "httpx", "aiohttp", "subprocess",
            "telethon", "litellm", "openai", "google", "webbrowser", "urllib.request"}
 
 
@@ -45,10 +100,17 @@ def inspect(root):
         for name in files:
             path = Path(base) / name
             rel = path.relative_to(root).as_posix()
+            # Finder can recreate metadata immediately. It is excluded from Git, Docker and ZIP.
+            if name == ".DS_Store" and not path.is_symlink() and path.is_file():
+                continue
             if path.is_symlink() or rel not in EXPECTED:
                 yield rel, "unexpected file or symlink"
                 continue
             seen.add(rel)
+            if rel in MEDIA:
+                if sha256(path.read_bytes()).hexdigest() != MEDIA[rel]:
+                    yield rel, "unreviewed binary"
+                continue
             try:
                 body = path.read_text(encoding="utf-8")
             except UnicodeError:
@@ -57,6 +119,11 @@ def inspect(root):
             for category, pattern in PATTERNS.items():
                 if re.search(pattern, body, re.I):
                     yield rel, category
+            if rel.startswith("vacancy_pipeline/web/") and re.search(
+                    r"\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval)\b", body):
+                yield rel, "unsafe DOM sink"
+            if rel.endswith(".py"):
+                compile(body, rel, "exec")
             if rel.startswith("vacancy_pipeline/") and rel.endswith(".py"):
                 for node in ast.walk(ast.parse(body, filename=rel)):
                     if isinstance(node, ast.Import):
