@@ -22,3 +22,15 @@ jobs:
       - run: python -m pytest -q --tb=short
       - run: python -m vacancy_pipeline.demo
       - run: python -m vacancy_pipeline.benchmark --copies 2 --repeats 2
+      - run: python tools/bench_api.py
+      - name: Validate Docker build and loopback UI
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 100
+          curl --fail --retry 3 http://127.0.0.1:8765/health
+          python -m pip install -r requirements-browser.txt
+          python -m playwright install --with-deps chromium
+          python tools/browser_smoke.py --width 1280
+      - name: Stop isolated demo
+        if: always()
+        run: docker compose down

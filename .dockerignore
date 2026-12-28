@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!vacancy_pipeline/
+!vacancy_pipeline/*.py
+!vacancy_pipeline/*.sql
+!vacancy_pipeline/ai/
+!vacancy_pipeline/ai/*.py
+!vacancy_pipeline/web/
+!vacancy_pipeline/web/*.css
+!vacancy_pipeline/web/*.html
+!vacancy_pipeline/web/*.js

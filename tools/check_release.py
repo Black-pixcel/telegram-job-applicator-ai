@@ -8,10 +8,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = set("""
+.dockerignore
 .env.example
 .github/workflows/ci.yml
 .gitignore
+Dockerfile
 README.md
+compose.yaml
 docs/INTEGRATIONS.md
 docs/LICENSING.md
 docs/PIPELINE.md
@@ -26,6 +29,7 @@ integrations/process.py
 integrations/system_tools.py
 integrations/telegram.py
 pytest.ini
+requirements-browser.txt
 requirements-live.txt
 requirements.txt
 tests/__init__.py
@@ -39,6 +43,7 @@ tests/test_ledger.py
 tests/test_policy.py
 tests/test_web.py
 tools/bench_api.py
+tools/browser_smoke.py
 tools/check_release.py
 vacancy_pipeline/__init__.py
 vacancy_pipeline/action_storage.py
