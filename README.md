@@ -1,6 +1,10 @@
 # Telegram Job Applicator AI
 
-**Which job feeds add opportunities, and which repeat the same posts?** This local Python application follows a vacancy from ingestion to evidence review, candidate documents and source analytics.
+**Which job feeds add opportunities, and which repeat the same posts?** This local Python app groups reposts, checks each role against candidate evidence and shows which feeds contribute unique opportunities. Review a match and export a tailored resume or cover letter.
+
+**Try it locally** with `docker compose up --build` and open [the dashboard](http://127.0.0.1:8765). The demo uses synthetic posts and deterministic model responses. No account or API key is required.
+
+**Python 3.13 · FastAPI · SQLite · JavaScript** · [Setup](#quick-start) · [Tests and benchmarks](#performance-and-testing) · [Validation notes](docs/VALIDATION.md)
 
 ![A local screening run with 128 posts, 72 distinct roles and a ranked list](docs/screenshots/overview.png)
 
@@ -121,6 +125,7 @@ The small CLI example uses six posts to make SQL counts easy to reconcile. The A
 - No web route accepts a message destination, file path, command or URL to fetch. Keep live credentials outside the checkout. See [trust boundaries](docs/INTEGRATIONS.md).
 - The app uses English UI text. Some internal diagnostics and evidence checks are in Russian. The controlled demo does not establish model accuracy, hiring outcomes or distributed scalability.
 - SQLite serializes writes. Pairwise overlap grows with the number of feeds. A historical exclusion simulation cannot predict future coverage or publication speed.
+- See the [Pillow advisory assessment](docs/VALIDATION.md#pillow-and-offline-document-generation) for the document renderer and its input restrictions.
 - The [CI workflow](.github/workflows/ci.yml) checks the Docker health endpoint from the host and runs the browser scenario. For Docker, use the current main branch or a release after v0.1.0. The original v0.1.0 Compose file failed the host connectivity check on Linux.
 
 ## AI-assisted development
