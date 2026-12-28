@@ -127,6 +127,10 @@ The small CLI example uses six posts to make SQL counts easy to reconcile. The A
 
 AI tools assisted with implementation, review, tests, documentation and packaging. Runtime use of a model is a separate, optional operation. The interactive demo uses deterministic responses.
 
+## Repository history
+
+This portfolio history was assembled retrospectively from two sanitized exports. The P1 checkpoint preserves the offline CLI and the P2 checkpoint preserves the interactive demo. Both trees were checked against their archived SHA-256 manifests. Intermediate commits group related changes by dependency, with the release inventory adjusted as files enter the tree. Commit dates record the import. The original development timeline and test runs cannot be inferred from them.
+
 ## License status
 
 The owner has not chosen a project license. See the [licensing review](docs/LICENSING.md) before reuse or redistribution.
