@@ -59,9 +59,11 @@ vacancy_pipeline/document_content.py
 vacancy_pipeline/external_cache.py
 vacancy_pipeline/external_content.py
 vacancy_pipeline/external_links.py
+vacancy_pipeline/materials.py
 vacancy_pipeline/models.py
 vacancy_pipeline/pipeline.py
 vacancy_pipeline/profile.py
+vacancy_pipeline/scenario.py
 vacancy_pipeline/source_evidence.py
 vacancy_pipeline/source_funnel.sql
 vacancy_pipeline/source_profiles.py
@@ -70,6 +72,7 @@ vacancy_pipeline/storage.py
 vacancy_pipeline/synthetic.py
 vacancy_pipeline/telegram_sources.py
 vacancy_pipeline/util.py
+vacancy_pipeline/workspace.py
 """.split())
 MEDIA = {}
 
