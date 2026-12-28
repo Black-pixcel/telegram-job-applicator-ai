@@ -1,6 +1,7 @@
 """Public HTTPS text only. No redirects, browser, cookies or document parsing."""
 import http.client
 import ipaddress
+import os
 import socket
 import ssl
 import threading
@@ -82,6 +83,16 @@ def resolve_public(host, port, remaining, resolver=None):
     return family, address
 
 
+def _https_context():
+    # create_default_context would otherwise write session keys to this path.
+    if os.environ.get("SSLKEYLOGFILE"):
+        raise FetchError("security_blocked")
+    context = ssl.create_default_context()
+    if context.minimum_version < ssl.TLSVersion.TLSv1_2:
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def _pinned_request(url, headers, remaining, settings, *, resolver=None):
     parsed = urlsplit(url)
     host = parsed.hostname
@@ -109,8 +120,7 @@ def _pinned_request(url, headers, remaining, settings, *, resolver=None):
         if peer != ipaddress.ip_address(address[0]) or not public_ip(str(peer)):
             raise FetchError("security_blocked")
         if parsed.scheme == "https":
-            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-            context.load_default_certs()
+            context = _https_context()
             # Keep the socket reachable by the deadline timer during the handshake.
             sock = context.wrap_socket(sock, server_hostname=host, do_handshake_on_connect=False)
             active_socket[0] = sock

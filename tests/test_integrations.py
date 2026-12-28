@@ -1,3 +1,4 @@
+import ssl
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -55,6 +56,20 @@ def test_address_denial(address):
     entries = [(2, 1, 6, "", (ip, 443)) for ip in ["1.1.1.1", address]]
     with pytest.raises(external.FetchError, match="security_blocked"):
         external.resolve_public("example.invalid", 443, lambda: 1, lambda *a, **k: entries)
+
+
+def test_https_context_requires_modern_tls_and_peer_verification(monkeypatch, tmp_path):
+    monkeypatch.delenv("SSLKEYLOGFILE", raising=False)
+    context = external._https_context()
+    assert context.minimum_version >= ssl.TLSVersion.TLSv1_2
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname
+
+    log = tmp_path / "session-keys"
+    monkeypatch.setenv("SSLKEYLOGFILE", str(log))
+    with pytest.raises(external.FetchError, match="security_blocked"):
+        external._https_context()
+    assert not log.exists()
 
 
 def test_refuse_redirects_and_binary_formats(monkeypatch):
