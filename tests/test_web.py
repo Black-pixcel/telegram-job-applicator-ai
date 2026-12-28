@@ -1,3 +1,4 @@
+import sys
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -78,6 +79,27 @@ def test_documents(client):
                 assert b"Portfolio demo" in doc.read("docProps/core.xml")
     rejected = client.get("/api/vacancies?decision=rejected").json()["items"][0]
     assert client.get(f"/api/documents/{rejected['id']}/resume/pdf").status_code == 409
+
+
+def test_text_exports_ignore_review_notes_and_need_no_imagemath(client, monkeypatch):
+    # The document renderer only needs curated text, even after a review edit.
+    monkeypatch.setitem(sys.modules, "PIL.ImageMath", None)
+    monkeypatch.setitem(sys.modules, "PIL._imagingmath", None)
+    key = client.get("/api/vacancies?decision=suitable").json()["items"][0]["id"]
+    card = f"/api/vacancies/{key}"
+    before = client.get(card).json()["documents"]
+    note = "Fictional review note <img src='ignored'>"
+    edit = dict(status="Shortlisted", notes=note, version=0, generation=1)
+    assert client.post(f"/api/review/{key}", json=edit, headers=HEADERS).status_code == 200
+    reviewed = client.get(card).json()
+    assert reviewed["notes"] == note
+    assert reviewed["documents"] == before
+    for kind in ("resume", "letter"):
+        base = f"/api/documents/{key}/{kind}/"
+        assert note not in client.get(base + "txt").text
+        assert client.get(base + "pdf").content.startswith(b"%PDF-")
+        with ZipFile(BytesIO(client.get(base + "docx").content)) as doc:
+            assert b"Fictional review note" not in doc.read("word/document.xml")
 
 
 def test_seeded_scenario():
