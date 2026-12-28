@@ -37,6 +37,8 @@ tests/test_history.py
 tests/test_integrations.py
 tests/test_ledger.py
 tests/test_policy.py
+tests/test_web.py
+tools/bench_api.py
 tools/check_release.py
 vacancy_pipeline/__init__.py
 vacancy_pipeline/action_storage.py
@@ -64,6 +66,7 @@ vacancy_pipeline/models.py
 vacancy_pipeline/pipeline.py
 vacancy_pipeline/profile.py
 vacancy_pipeline/scenario.py
+vacancy_pipeline/server.py
 vacancy_pipeline/source_evidence.py
 vacancy_pipeline/source_funnel.sql
 vacancy_pipeline/source_profiles.py
@@ -72,6 +75,10 @@ vacancy_pipeline/storage.py
 vacancy_pipeline/synthetic.py
 vacancy_pipeline/telegram_sources.py
 vacancy_pipeline/util.py
+vacancy_pipeline/web/columns.js
+vacancy_pipeline/web/index.html
+vacancy_pipeline/web/ui.css
+vacancy_pipeline/web/ui.js
 vacancy_pipeline/workspace.py
 """.split())
 MEDIA = {}

@@ -11,7 +11,10 @@ def offline(monkeypatch):
     def deny(*args, **kwargs):
         raise AssertionError("Network and subprocesses are prohibited in this suite")
 
-    monkeypatch.setattr(socket, "socket", deny)
+    # TestClient needs an internal socket pair for its local event loop.
+    for method in ("connect", "connect_ex", "sendto"):
+        monkeypatch.setattr(socket.socket, method, deny)
+    monkeypatch.setattr(socket, "create_connection", deny)
     monkeypatch.setattr(socket, "getaddrinfo", deny)
     monkeypatch.setattr(subprocess, "Popen", deny)
 

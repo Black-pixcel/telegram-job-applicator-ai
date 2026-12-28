@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram Job Applicator AI · Offline workspace</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui.css">
+<script defer src="/columns.js"></script>
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<nav id="report-tabs" aria-label="Workspace">
+<strong><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#3679ee"/><path d="M5 15 26 6l-6 20-6-6 7-9-10 7z" fill="white"/></svg>Job Applicator AI</strong>
+<button data-tab="overview">Overview</button>
+<button data-tab="vacancies">Vacancies</button>
+<button data-tab="sources">Sources</button>
+<button data-tab="overlap">Overlap</button>
+<button data-tab="processing">Processing</button>
+<span id="settings">● &nbsp; Offline demo</span><button id="reset">↻ &nbsp;Reset</button>
+</nav>
+<main>
+<header><div><h1 id="heading">Preparing your workspace…</h1><p id="intro">Reading synthetic posts and checking evidence.</p></div><div id="actions"></div></header>
+<div id="error" role="alert" hidden></div>
+<section id="filters" hidden>
+<input type="search" placeholder="Search roles, companies, cities" maxlength="80" id="q" aria-label="Search vacancies">
+<select id="decision" aria-label="Decision"><option value="">All decisions</option><option value="suitable">Suitable</option><option value="needs_review">Needs review</option><option value="rejected">Rejected</option></select>
+<select id="mode" aria-label="Work format"><option value="">All locations</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="office">Office</option></select>
+<select id="status" aria-label="Review status"><option value="">All statuses</option><option>New</option><option>Shortlisted</option><option>Dismissed</option></select>
+<select id="order" aria-label="Order"><option value="fit">Highest fit</option><option value="recent">Most recent</option><option value="company">Company A–Z</option><option value="role">Role A–Z</option></select>
+<button id="columns">Columns</button>
+<button id="clear">Clear</button>
+</section>
+<div id="view"></div>
+<footer>Telegram Job Applicator AI &nbsp; / &nbsp; Synthetic data &nbsp; · &nbsp; Fixed model responses &nbsp; · &nbsp; Local processing only</footer>
+</main>
+<dialog id="operation-dialog"></dialog>
+<dialog id="viewer"></dialog>
+</body></html>
