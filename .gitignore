@@ -1,0 +1,21 @@
+# Default deny. Review each new file against tools/check_release.py.
+*
+!/.gitignore
+!/.env.example
+!/README.md
+!/requirements.txt
+!/pytest.ini
+!/.github/
+!/.github/workflows/
+!/.github/workflows/ci.yml
+!/docs/
+!/docs/*.md
+!/vacancy_pipeline/
+!/vacancy_pipeline/*.py
+!/vacancy_pipeline/source_funnel.sql
+!/vacancy_pipeline/ai/
+!/vacancy_pipeline/ai/*.py
+!/tests/
+!/tests/*.py
+!/tools/
+!/tools/check_release.py
