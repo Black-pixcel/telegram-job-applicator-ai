@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = set("""
-.env.example .gitignore README.md requirements.txt pytest.ini .github/workflows/ci.yml
+.env.example .gitignore README.md LICENSE requirements.txt pytest.ini .github/workflows/ci.yml
 docs/PIPELINE.md docs/LICENSING.md docs/INTEGRATIONS.md docs/VALIDATION.md
 tools/check_release.py tools/browser_smoke.py tools/bench_api.py vacancy_pipeline/source_funnel.sql
 Dockerfile .dockerignore compose.yaml requirements-live.txt requirements-browser.txt

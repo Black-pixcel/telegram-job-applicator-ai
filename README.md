@@ -131,6 +131,6 @@ AI tools assisted with implementation, review, tests, documentation and packagin
 
 This portfolio history was assembled retrospectively from two sanitized exports. The P1 checkpoint preserves the offline CLI and the P2 checkpoint preserves the interactive demo. Both trees were checked against their archived SHA-256 manifests. Intermediate commits group related changes by dependency, with the release inventory adjusted as files enter the tree. Commit dates record the import. The original development timeline and test runs cannot be inferred from them.
 
-## License status
+## License
 
-The owner has not chosen a project license. See the [licensing review](docs/LICENSING.md) before reuse or redistribution.
+Original project material is available under the [MIT License](LICENSE). Dependencies and third-party assets retain their own terms. See [licensing and third-party notices](docs/LICENSING.md).

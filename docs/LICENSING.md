@@ -1,15 +1,19 @@
-# Licensing review
+# Licensing and third-party notices
 
-No project license has been selected. Before publication, establish ownership of the code, review any employment agreements and third-party contributions, and choose a license deliberately. AI tools assisted development. Review generated and adapted material alongside handwritten work.
+Copyright (c) 2026 Black-pixcel
 
-- [MIT](https://choosealicense.com/licenses/mit/) is a candidate for broad reuse with a short notice requirement.
-- [Apache-2.0](https://choosealicense.com/licenses/apache-2.0/) is a candidate when explicit patent terms and change notices are important.
-- If the purpose is public review only, consider the consequences of publishing without an open-source license. [GitHub explains the default position and platform rights](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+The [MIT License](../LICENSE) covers the original project code, tests, documentation, synthetic fixtures and original demo material to the extent the author holds rights in them. Keep the copyright and permission notice with copies or substantial portions of the software. AI tools assisted development as described in the [README](../README.md).
 
-The pinned packages are installed separately. No SDKs, wheels, models, original job posts, fonts, CV templates or private profiles are bundled. Metadata reviewed for the pinned environment groups Pydantic, pydantic-core, annotated-types, typing-inspection, pytest, pluggy and iniconfig under MIT, psutil under BSD-3-Clause, Pygments under BSD-2-Clause, typing-extensions under PSF-2.0 and packaging under Apache-2.0 OR BSD-2-Clause. Recheck distribution notices and transitive dependencies for the exact artifacts before redistribution. This is a review aid, not a legal clearance.
+## What the checkout contains
 
-If adding a license file, update the default-deny ignore rules and the release inventory together. Keep interview notes, private audits and historical exports outside the repository.
+The screenshots and silent walkthrough show this application with fictional feeds, companies and candidate details. The checkout includes no external job listings, candidate documents, model weights, font files, vendored packages or third-party source archives. The interface uses system fonts. PDF and DOCX output refers to fonts by name.
 
-## Interactive edition
+## Separately obtained software
 
-Additional direct and pinned runtime dependencies include FastAPI, Starlette, Uvicorn, HTTPX, ReportLab, python-docx, Pillow, lxml and certifi. Local metadata includes MIT, BSD variants, MIT-CMU, Apache-2.0 and MPL-2.0 notices. Optional Playwright, Telethon, Google clients and LiteLLM have independent distribution terms. Review the actual dependency tree, browser binaries and any provider-specific or enterprise components before distributing a built image. A package license does not authorize access to a service or redistribution of its content. Screenshots and video show the local synthetic demo. No third-party job posts or candidate templates were copied into the release.
+Third-party software and any third-party content retain their respective licenses. The project license grants no rights to third-party brands, services or data.
+
+- [Core and test dependencies](../requirements.txt) include FastAPI, Pydantic, pytest and python-docx under MIT, Starlette, Uvicorn and ReportLab under BSD terms, Pillow under MIT-CMU, certifi under MPL-2.0 and opentelemetry-api under Apache-2.0. These are examples from the pinned distributions.
+- [Browser tools](../requirements-browser.txt) and the Chromium binary are installed separately. [Optional clients](../requirements-live.txt) are outside the offline demo. Review provider terms before using a live integration.
+- The [Dockerfile](../Dockerfile) and [Compose configuration](../compose.yaml) reference Python and HAProxy images. Pulling or building images brings in additional packages with their own terms.
+
+Before redistributing a built image, environment or browser bundle, check the licenses and notices supplied with those exact artifacts, including transitive dependencies and bundled libraries.
