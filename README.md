@@ -10,13 +10,13 @@ One role may appear in three channels. One message may contain several openings.
 
 ## Quick start
 
-From the repository root, with Docker Compose available, run
+From the repository root, with Docker Compose 2.23.1 or newer, run
 
 ```sh
 docker compose up --build
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The demo initializes automatically. No account, API key, model, browser extension or configuration file is required. Stop with `docker compose down`. The image runs as an unprivileged user. The Compose configuration publishes only on loopback. Container execution still needs verification on a Docker host.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The demo initializes automatically. No account, API key, model, browser extension or configuration file is required. Stop with `docker compose down`. The image runs as an unprivileged user. The application stays on an internal Docker network. A separate HAProxy container forwards TCP traffic from the published loopback port to the application. This avoids a [port publishing limitation on internal bridges](https://github.com/moby/moby/discussions/53256).
 
 ### Without Docker
 
@@ -121,7 +121,7 @@ The small CLI example uses six posts to make SQL counts easy to reconcile. The A
 - No web route accepts a message destination, file path, command or URL to fetch. Keep live credentials outside the checkout. See [trust boundaries](docs/INTEGRATIONS.md).
 - The app uses English UI text. Some internal diagnostics and evidence checks are in Russian. The controlled demo does not establish model accuracy, hiring outcomes or distributed scalability.
 - SQLite serializes writes. Pairwise overlap grows with the number of feeds. A historical exclusion simulation cannot predict future coverage or publication speed.
-- CI is configured. A remote pass and a local Docker engine run have not been verified.
+- The [CI workflow](.github/workflows/ci.yml) checks the Docker health endpoint from the host and runs the browser scenario. For Docker, use the current main branch or a release after v0.1.0. The original v0.1.0 Compose file failed the host connectivity check on Linux.
 
 ## AI-assisted development
 

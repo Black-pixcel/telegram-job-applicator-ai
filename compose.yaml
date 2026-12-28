@@ -1,8 +1,6 @@
 services:
   demo:
     build: .
-    ports:
-      - "127.0.0.1:8765:8765"
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777
@@ -11,6 +9,36 @@ services:
       - no-new-privileges:true
     networks: [demo]
     pids_limit: 96
+  # Docker may skip published ports on an internal-only bridge.
+  loopback:
+    image: haproxy:3.2-alpine
+    depends_on:
+      demo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8765:8765"
+    networks: [edge, demo]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    configs:
+      - source: proxy
+        target: /usr/local/etc/haproxy/haproxy.cfg
+
+configs:
+  proxy:
+    content: |
+      defaults
+        mode tcp
+        timeout connect 5s
+        timeout client 60s
+        timeout server 60s
+      listen local_demo
+        bind :8765
+        server app demo:8765
+
 networks:
+  edge: {}
   demo:
     internal: true

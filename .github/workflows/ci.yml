@@ -27,7 +27,7 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 100
-          curl --fail --retry 3 http://127.0.0.1:8765/health
+          curl --fail --retry 3 --retry-connrefused http://127.0.0.1:8765/health
           python -m pip install -r requirements-browser.txt
           python -m playwright install --with-deps chromium
           python tools/browser_smoke.py --width 1280
